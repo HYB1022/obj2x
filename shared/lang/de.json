@@ -575,5 +575,9 @@
   "on_mac_msg_err_bl": "Bitte den Blender-Pfad prüfen (Blender.app).",
   "on_mac_omsi_err": "Zuerst in den Einstellungen den OMSI-2-Ordner wählen (der Ordner mit Vehicles und maps)",
   "on_mac_view_blender_none": "Blender wurde nicht gefunden. Mit Durchsuchen Blender.app auswählen.",
-  "mac_menu_about": "Über Bus Depot"
+  "mac_menu_about": "Über Bus Depot",
+  "view_merge_title": "Vorhandene .blend-Datei aktualisieren?",
+  "view_merge_body": "{0} ist bereits vorhanden.\n\nBeim Aktualisieren werden nur die exportierten Teile durch neue Form und Materialien ersetzt; selbst hinzugefügte Objekte und nach dem Speichern bearbeitete Teile bleiben erhalten, ebenso Position, Eltern und Modifikatoren.\nDie Originaldatei bleibt als {1} erhalten.\n\nFür eine neue Datei abbrechen und unter anderem Namen speichern.",
+  "view_merge_ok": "Aktualisieren",
+  "view_merge_done": "Vorhandene Datei aktualisiert: {0} Teile ersetzt · {1} neue Teile · {2} bearbeitete Teile und {3} hinzugefügte Objekte beibehalten · {4} diesmal nicht exportierte alte Teile beibehalten\nOriginaldatei: {5}"
 }

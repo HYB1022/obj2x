@@ -226,6 +226,7 @@ dist\win\BusDepot.exe --selftest
 
 ## 更新日志
 
+- **v2.8.7** — 巴士页：保存到已有的 .blend 时会更新该文件（只把导出的部件换成新的形状和材质，自己添加的物体和保存后自己修改过的部件保持不变，原文件备份为 `名称_before_update.blend`）。修复 3D 视图中半透明部件（32 位 bmp 的 Alpha，例如大灯罩）显示为不透明的问题
 - **v2.8.6** — 修复 Windows 上默认字体（NanumSquare Neo）比 v2.7.x 显得更细的问题（内置按 NAVER 可变字体调整粗细的版本，Mac 不变）。巴士页保存为 .blend/OBJ 时，半透明部件（32 位 bmp 的 Alpha，例如大灯罩）不再变成不透明，部件名称带上 cfg 中的文件夹路径（`ext_newpre/ext_flight_cover`）
 - **v2.8.5** — 修复放进 `fonts` 文件夹的 MiSans 无法识别的问题（自 v2.8.0 起）。MiSans 的常规/粗体文字改用 Regular/Bold
 - **v2.8.4** — Mac：修复菜单栏的页面快捷方式（⌘1–⌘7、⌘,）无效的问题。自检结果开头写上版本和系统，失败时显示是哪个条件不对。README 补充 macOS 说明。Mac：修复保存为 OBJ 时部件名带上文件夹（`parts\body`）的问题，以及涂装贴图、AI 车辆名称的同类问题

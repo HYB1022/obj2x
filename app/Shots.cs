@@ -388,17 +388,20 @@ public static class Shots {
     }
 
     // ---------------------------------------------------------------- --save-model <model.cfg|.sco> <출력 .blend|.obj> [blender]: 모델 보기에서 저장하기를 대화 상자 없이
+    // blender 자리에 merge를 주면 이미 있는 .blend에 반영 (사용자가 더한 것 유지)
     public static int SaveModel(string cfg, string outFile, string blender) {
         Motion.Off = true;
+        bool merge = blender == "merge";
+        if (merge) blender = null;
         string dir = Path.GetDirectoryName(Path.GetFullPath(outFile));
         Settings s = NewSettings(dir, "light", "ko");
         if (blender != null) s.BlendExe = blender;
         MainWindow f = Open(s, AppContext.BaseDirectory);
         f.VM.Page = "bus"; f.VM.LoadModel(cfg);
         for (int i = 0; i < 1200 && (f.VM.ViewBusy || ModelScene.Pending > 0); i++) Pump.Run(50);
-        f.VM.ExportTo(outFile.EndsWith(".blend", StringComparison.OrdinalIgnoreCase), Path.GetFullPath(outFile), null);
+        f.VM.ExportTo(outFile.EndsWith(".blend", StringComparison.OrdinalIgnoreCase), Path.GetFullPath(outFile), null, merge && File.Exists(outFile));
         for (int i = 0; i < 12000 && (f.VM.ViewBusy || ModelScene.Pending > 0); i++) Pump.Run(50);
-        File.WriteAllText(outFile + ".txt", (f.VM.LastExportError ?? "OK") + "\r\n" + f.VM.ViewStatus, new UTF8Encoding(true));
+        File.WriteAllText(outFile + ".txt", (f.VM.LastExportError ?? "OK") + "\r\n" + f.VM.ViewStatus + (f.VM.LastMergeText != null ? "\r\n" + f.VM.LastMergeText : ""), new UTF8Encoding(true));
         f.Close();
         return f.VM.LastExportError == null ? 0 : 1;
     }

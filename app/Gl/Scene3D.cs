@@ -194,6 +194,7 @@ public static class TexLoad {
         Tex t;
         if (ext == ".tga") t = Tga(File.ReadAllBytes(path));
         else if (ext == ".dds") t = Dds(File.ReadAllBytes(path), max);
+        else if (ext == ".bmp" && (t = Bmp32(File.ReadAllBytes(path))) != null) { }
         else t = Decode(path, max);
         if (t == null) return null;
         while (t.W > max || t.H > max) t = Half(t);
@@ -245,6 +246,28 @@ public static class TexLoad {
     }
 
     // TGA: 무압축/RLE, 24/32비트 컬러와 8비트 회색 (결과는 RGBA)
+    // 32비트 bmp(압축 없음): Skia는 네 번째 바이트(알파)를 버리므로 직접 읽는다. OMSI는 이 알파로 반투명([matl_alpha])을 그린다 (전조등 덮개 등).
+    // 알파 칸이 모두 같은 값이면 쓰지 않는 칸으로 보고 불투명 (Omsi.HasAlpha와 같은 기준). 그 밖의 bmp는 null → Skia
+    public static Tex Bmp32(byte[] d) {
+        if (d.Length < 54 || d[0] != 'B' || d[1] != 'M') return null;
+        int off = BitConverter.ToInt32(d, 10), w = BitConverter.ToInt32(d, 18), h0 = BitConverter.ToInt32(d, 22);
+        int bpp = BitConverter.ToUInt16(d, 28), comp = BitConverter.ToInt32(d, 30);
+        if (bpp != 32 || comp != 0 || w <= 0 || h0 == 0) return null;
+        int h = Math.Abs(h0);
+        if (off < 54 || off + (long)w * h * 4 > d.Length) return null;
+        byte[] o = new byte[w * h * 4];
+        byte a0 = d[off + 3]; bool mixed = false;
+        for (int y = 0; y < h; y++) {
+            int src = off + (h0 > 0 ? h - 1 - y : y) * w * 4, dst = y * w * 4;   // 높이가 양수면 아래 줄부터 저장돼 있다
+            for (int x = 0; x < w; x++, src += 4, dst += 4) {
+                o[dst] = d[src + 2]; o[dst + 1] = d[src + 1]; o[dst + 2] = d[src]; o[dst + 3] = d[src + 3];
+                if (d[src + 3] != a0) mixed = true;
+            }
+        }
+        if (!mixed) for (int i = 3; i < o.Length; i += 4) o[i] = 255;
+        return new Tex(w, h, o);
+    }
+
     public static Tex Tga(byte[] d) {
         int idLen = d[0], type = d[2], cmLen = d[5] | (d[6] << 8), cmBits = d[7];
         int w = d[12] | (d[13] << 8), h = d[14] | (d[15] << 8), bpp = d[16], desc = d[17];

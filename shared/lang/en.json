@@ -575,5 +575,9 @@
   "on_mac_msg_err_bl": "Check the Blender path (Blender.app).",
   "on_mac_omsi_err": "Set the OMSI 2 folder in Settings first (the folder with Vehicles and maps)",
   "on_mac_view_blender_none": "Blender was not found. Use Browse to pick Blender.app.",
-  "mac_menu_about": "About Bus Depot"
+  "mac_menu_about": "About Bus Depot",
+  "view_merge_title": "Update the existing .blend file?",
+  "view_merge_body": "{0} already exists.\n\nUpdating replaces only the exported parts with their new shape and materials, and keeps objects you added and parts you edited after saving. Location, parents and modifiers are kept too.\nThe original file is kept as {1}.\n\nTo make a new file, cancel and save under another name.",
+  "view_merge_ok": "Update",
+  "view_merge_done": "Updated the existing file: {0} parts replaced · {1} new parts · {2} parts you edited and {3} objects you added kept · {4} old parts not exported this time kept\nOriginal file: {5}"
 }

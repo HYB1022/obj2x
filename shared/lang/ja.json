@@ -575,5 +575,9 @@
   "on_mac_msg_err_bl": "Blender のパスを確認してください（Blender.app）。",
   "on_mac_omsi_err": "先に設定で OMSI 2 フォルダーを指定してください（Vehicles と maps があるフォルダー）",
   "on_mac_view_blender_none": "Blender が見つかりません。参照から Blender.app を指定してください。",
-  "mac_menu_about": "Bus Depot について"
+  "mac_menu_about": "Bus Depot について",
+  "view_merge_title": "既存の .blend ファイルに反映しますか？",
+  "view_merge_body": "{0} はすでにあります。\n\n反映すると、書き出した部品だけを新しい形・マテリアルに置き換え、自分で追加したオブジェクトと保存後に自分で直した部品はそのまま残します。位置・親・モディファイアーも保ちます。\n元のファイルは {1} として残します。\n\n新しいファイルにするには、キャンセルして別の名前で保存してください。",
+  "view_merge_ok": "反映する",
+  "view_merge_done": "既存のファイルに反映：部品 {0} 個を置き換え · 新しい部品 {1} 個 · 自分で直した部品 {2} 個と追加したオブジェクト {3} 個はそのまま · 今回書き出さなかった以前の部品 {4} 個はそのまま\n元のファイル：{5}"
 }

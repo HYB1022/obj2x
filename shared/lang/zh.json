@@ -575,5 +575,9 @@
   "on_mac_msg_err_bl": "请检查 Blender 路径（Blender.app）。",
   "on_mac_omsi_err": "请先在设置中指定 OMSI 2 文件夹（包含 Vehicles 和 maps 的文件夹）",
   "on_mac_view_blender_none": "未找到 Blender。请用\"浏览\"选择 Blender.app。",
-  "mac_menu_about": "关于 Bus Depot"
+  "mac_menu_about": "关于 Bus Depot",
+  "view_merge_title": "要更新现有的 .blend 文件吗？",
+  "view_merge_body": "{0} 已存在。\n\n更新时只把导出的部件换成新的形状和材质，自己添加的物体和保存后自己修改过的部件保持不变，位置、父级和修改器也会保留。\n原文件保留为 {1}。\n\n如要新建文件，请取消并另存为其他名称。",
+  "view_merge_ok": "更新",
+  "view_merge_done": "已更新现有文件：替换部件 {0} 个 · 新部件 {1} 个 · 自己修改的部件 {2} 个和添加的物体 {3} 个保持不变 · 本次未导出的旧部件 {4} 个保持不变\n原文件：{5}"
 }

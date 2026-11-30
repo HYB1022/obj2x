@@ -210,12 +210,18 @@ public partial class MainViewModel {
         if (blend && !File.Exists(PyPath)) { ui.Msg(L.T("msg_err_py")); return; }
         string name = Path.GetFileNameWithoutExtension(viewCfg.CfgPath);
         ui.SaveFile(name + (blend ? ".blend" : ".obj"), blend ? "Blender (*.blend)|*.blend" : "Wavefront OBJ (*.obj)|*.obj", delegate(string f) {
-            if (f != null) ExportTo(blend, f, sel);
+            if (f == null) return;
+            // 이미 있는 .blend: 사용자가 더한 것을 살리고 내보낸 부품만 바꿀지 묻는다 (취소하면 저장하지 않음)
+            if (blend && File.Exists(f))
+                ui.Confirm(L.T("view_merge_title"), L.T("view_merge_body", Path.GetFileName(f), BackupName(f)), L.T("view_merge_ok"), delegate(bool ok) { if (ok) ExportTo(true, f, sel, true); });
+            else ExportTo(blend, f, sel);
         });
     }
+    static string BackupName(string f) { return Path.GetFileNameWithoutExtension(f) + "_before_update.blend"; }
 
-    public string LastExportError;   // 개발용(--save-model)
-    public void ExportTo(bool blend, string f, List<CfgMesh> sel) {
+    public string LastExportError, LastMergeText;   // 개발용(--save-model)
+    // merge: 이미 있는 .blend에 반영 (원래 파일은 <이름>_before_update.blend로 남긴다)
+    public void ExportTo(bool blend, string f, List<CfgMesh> sel, bool merge = false) {
         if (sel == null) { sel = new List<CfgMesh>(); foreach (PartItem p in Parts) if (p.Checked && p.Model != null) sel.Add(p.Mesh); }
         ModelCfg cfg = viewCfg;
         if (blend && blenders == null) blenders = Omsi.FindBlenders(S.BlendExe.Length > 0 ? S.BlendExe : Conversion.Clean(S.Blender));
@@ -225,7 +231,7 @@ public partial class MainViewModel {
         viewBusy = true; Raise("ViewBusy"); Cmd.Requery();
         ui.Toast(L.T(blend ? "view_saving_blend" : "view_saving_obj"));
         Thread th = new Thread(delegate() {
-            string err = null; List<string> errors = new List<string>(), missing = null;
+            string err = null, mergeText = null; List<string> errors = new List<string>(), missing = null;
             try {
                 string obj = f;
                 if (blend) {
@@ -235,9 +241,11 @@ public partial class MainViewModel {
                 }
                 missing = ObjExport.Write(cfg, sel, obj, errors);
                 if (blend) {
+                    string bak = null;
+                    if (merge && File.Exists(f)) { bak = Path.Combine(Path.GetDirectoryName(f), BackupName(f)); File.Copy(f, bak, true); }
                     try { if (File.Exists(f)) File.Delete(f); } catch (Exception) { }
                     StringBuilder log = new StringBuilder();
-                    ProcessStartInfo psi = new ProcessStartInfo(blender, "-b -P \"" + py + "\" -- --blend \"" + obj + "\" \"" + f + "\"");
+                    ProcessStartInfo psi = new ProcessStartInfo(blender, "-b -P \"" + py + "\" -- --blend \"" + obj + "\" \"" + f + "\"" + (bak != null ? " \"" + bak + "\"" : ""));
                     psi.UseShellExecute = false; psi.CreateNoWindow = true; psi.RedirectStandardOutput = true; psi.RedirectStandardError = true;
                     using (Process p = new Process()) {
                         p.StartInfo = psi;
@@ -251,6 +259,12 @@ public partial class MainViewModel {
                         string l = log.ToString();
                         int i = l.IndexOf("Error", StringComparison.Ordinal);
                         err = L.T("view_err_blend") + (i >= 0 ? "\n\n" + l.Substring(i, Math.Min(300, l.Length - i)) : "");
+                        // 반영하다 실패하면 원래 파일을 되돌려 놓는다
+                        if (bak != null) try { File.Copy(bak, f, true); } catch (Exception) { }
+                    } else if (bak != null) {
+                        // "MERGE replaced=.. added=.. kept_edited=.. kept_user=.. stale=.."
+                        System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(log.ToString(), @"MERGE replaced=(\d+) added=(\d+) kept_edited=(\d+) kept_user=(\d+) stale=(\d+)");
+                        if (m.Success) mergeText = L.T("view_merge_done", m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[5].Value, Path.GetFileName(bak));
                     }
                 }
             } catch (Exception ex) { err = ex.Message; }
@@ -259,6 +273,8 @@ public partial class MainViewModel {
                 LastExportError = err;
                 if (err != null) { ui.Msg(err); return; }
                 string body = L.T("view_saved_body", sel.Count, f);
+                if (mergeText != null) body += "\n\n" + mergeText;
+                LastMergeText = mergeText;
                 if (be != null) body += "\n" + L.T("view_saved_with", be.ToString()) + (be.Ver != null && be.Ver.Major < 3 && be.Ver.Minor < 80 && be.Ver.Major == 2 ? "\n\n" + L.T("view_blender_old") : "");
                 if (missing != null && missing.Count > 0) body += "\n\n" + L.T("view_saved_missing", missing.Count) + "\n" + string.Join(", ", missing.GetRange(0, Math.Min(8, missing.Count)).ToArray());
                 if (errors.Count > 0) body += "\n\n" + string.Join("\n", errors.GetRange(0, Math.Min(5, errors.Count)).ToArray());

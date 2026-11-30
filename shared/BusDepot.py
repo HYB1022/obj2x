@@ -2,8 +2,10 @@
 # obj 파일을 불러와서 .x 로 내보낸다.
 # 사용: blender -b -P obj2x.py -- <obj 폴더> <x 출력 폴더> [작업 파일]
 #   작업 파일(선택): 'obj:이름' 줄이 있으면 그 obj 만 변환, 'opt:이름=값' 줄은 내보내기 옵션으로 추가
-# 모델 보기의 .blend 저장: blender -b -P obj2x.py -- --blend <obj 파일> <.blend 파일>
+# 모델 보기의 .blend 저장: blender -b -P obj2x.py -- --blend <obj 파일> <.blend 파일> [기존 .blend]
 #   obj2x가 OMSI 모델(cfg/sco)을 obj + mtl로 풀어 둔 것을 불러와 텍스처를 파일 안에 넣고 저장한다 (2.8 이상에서도 동작)
+#   기존 .blend를 주면 그 파일에 반영한다: 내보낸 부품은 새 모양/재질로 바꾸고, 사용자가 더한 오브젝트와
+#   저장한 뒤 직접 고친 부품은 그대로 둔다 (부품마다 busdepot_part / busdepot_geo 속성으로 알아본다)
 import bpy, sys, os, glob, io
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -30,19 +32,131 @@ def conv(v):
         return v
 
 
-def to_blend(obj, out):
-    # 빈 장면에서 시작 (기본 상자/조명/카메라 지우기)
-    for o in list(bpy.data.objects):
-        bpy.data.objects.remove(o, do_unlink=True)
+def geo_sig(me):
+    # 부품 모양의 지문: 정점/면 수 + 좌표 합. 저장할 때 적어 두고, 다음에 반영할 때 달라졌으면 사용자가 고친 것
+    s = 0.0
+    for v in me.vertices:
+        s += v.co.x * 1.0 + v.co.y * 3.0 + v.co.z * 7.0
+    return "%d/%d/%.3f" % (len(me.vertices), len(me.polygons), s)
+
+
+def part_key(name):
+    # 예전 이름(폴더 없음)과 새 이름(ext_newpre/ext_flight_cover)을 맞춰 보는 열쇠: 마지막 이름, 소문자
+    return name.replace("\\", "/").split("/")[-1].lower()
+
+
+def merge_into_base(imported, before_objs):
+    # imported: 방금 불러온 부품, before_objs: 기존 파일에 있던 오브젝트
+    by_part, by_name, by_key = {}, {}, {}
+    for o in before_objs:
+        if o.type != "MESH":
+            continue
+        p = o.get("busdepot_part")
+        if p:
+            by_part.setdefault(p, o)
+        by_name.setdefault(o.name, o)
+        by_key.setdefault(part_key(o.name), o)
+    used = set()
+    stats = {"replaced": [], "added": [], "kept_edited": []}
+    old_meshes = []
+    for imp in imported:
+        part = imp.get("busdepot_part") or imp.name
+        ex = by_part.get(part) or by_name.get(part) or by_key.get(part_key(part))
+        if ex is not None and (ex in used or (ex.get("busdepot_part") and ex.get("busdepot_part") != part)):
+            ex = None
+        if ex is None:
+            stats["added"].append(imp.name)
+            continue
+        used.add(ex)
+        new_name, sig = part, imp.get("busdepot_geo")
+        # 저장한 뒤 사용자가 모양을 고친 부품은 덮어쓰지 않는다
+        if ex.get("busdepot_geo") and ex.get("busdepot_geo") != geo_sig(ex.data):
+            stats["kept_edited"].append(ex.name)
+            me = imp.data
+            bpy.data.objects.remove(imp, do_unlink=True)
+            if me.users == 0:
+                bpy.data.meshes.remove(me)
+            continue
+        # 오브젝트(위치, 부모, 모디파이어, 컬렉션)는 그대로 두고 메시(모양 + 재질)만 바꾼다
+        old_meshes.append(ex.data)
+        me = imp.data
+        bpy.data.objects.remove(imp, do_unlink=True)
+        ex.data = me
+        for s in ex.material_slots:
+            try:
+                s.link = "DATA"
+            except Exception:
+                pass
+        ex.name = new_name
+        ex["busdepot_part"] = part
+        if sig:
+            ex["busdepot_geo"] = sig
+        stats["replaced"].append(new_name)
+    # 바꾼 메시와 그 재질/이미지 중 더 이상 쓰이지 않는 것만 지운다 (사용자의 다른 데이터는 건드리지 않음)
+    old_mats = set()
+    for me in old_meshes:
+        for m in me.materials:
+            if m:
+                old_mats.add(m)
+        if me.users == 0:
+            bpy.data.meshes.remove(me)
+    old_imgs = set()
+    for m in old_mats:
+        if m.users == 0 and not m.use_fake_user:
+            if m.use_nodes and m.node_tree:
+                for nd in m.node_tree.nodes:
+                    if nd.type == "TEX_IMAGE" and nd.image:
+                        old_imgs.add(nd.image)
+            bpy.data.materials.remove(m)
+    for im in old_imgs:
+        if im.users == 0 and not im.use_fake_user:
+            bpy.data.images.remove(im)
+    # 이번에 내보내지 않은 예전 부품(표시)과 사용자가 더한 오브젝트는 그대로
+    stale = [o.name for o in before_objs if o not in used and o.get("busdepot_part")]
+    user = [o.name for o in before_objs if o not in used and not o.get("busdepot_part") and o.type == "MESH"]
+    print("MERGE replaced=%d added=%d kept_edited=%d kept_user=%d stale=%d" % (len(stats["replaced"]), len(stats["added"]), len(stats["kept_edited"]), len(user), len(stale)))
+    for k in ("kept_edited",):
+        for n in stats[k][:20]:
+            print("KEPT_EDITED", n)
+
+
+def to_blend(obj, out, base=None):
+    if base:
+        # 기존 파일에 반영: 그 파일을 열고 거기에 불러온다
+        bpy.ops.wm.open_mainfile(filepath=base)
+    else:
+        # 빈 장면에서 시작 (기본 상자/조명/카메라 지우기)
+        for o in list(bpy.data.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+    before_objs = list(bpy.data.objects)
+    before_mats = set(bpy.data.materials)
     # 3.2부터 새 obj 불러오기(wm.obj_import), 4.0부터는 그것만 있다
     if bpy.app.version >= (3, 2, 0):
         bpy.ops.wm.obj_import(filepath=obj)
     else:
         bpy.ops.import_scene.obj(filepath=obj, split_mode="ON")
-    n = len(bpy.data.objects)
-    print("imported objects:", n)
+    imported = [o for o in bpy.data.objects if o not in before_objs]
+    print("imported objects:", len(imported))
+    # 부품마다 어디서 왔는지와 모양 지문을 적어 둔다 (다음에 반영할 때 알아보려고)
+    for o in imported:
+        if o.type == "MESH":
+            o["busdepot_part"] = o.name.rsplit(".", 1)[0] if o.name[-4:-3] == "." and o.name[-3:].isdigit() else o.name
+            o["busdepot_geo"] = geo_sig(o.data)
+    # 아래 재질 설정은 이번에 불러온 재질에만 (기존 파일의 사용자 재질은 그대로)
+    new_mats = [m for m in bpy.data.materials if m not in before_mats]
+    if base:
+        merge_into_base(imported, before_objs)
+        # 불러올 때 예전 재질/메시와 이름이 겹쳐 붙은 .001을 뗀다 (예전 것은 위에서 지웠다)
+        for coll in (new_mats, [o.data for o in bpy.data.objects if o.get("busdepot_part") and o.type == "MESH"]):
+            for d in coll:
+                n = d.name
+                if len(n) > 4 and n[-4] == "." and n[-3:].isdigit():
+                    want = n[:-4]
+                    pool = bpy.data.materials if isinstance(d, bpy.types.Material) else bpy.data.meshes
+                    if pool.get(want) is None:
+                        d.name = want
     # OMSI는 뒷면을 그리지 않는다: 재질마다 뒷면 감추기를 켜서 노멀이 뒤집힌 면이 게임처럼 안 보이게
-    for m in bpy.data.materials:
+    for m in new_mats:
         try:
             m.use_backface_culling = True          # 2.8 이상
         except Exception:
@@ -52,7 +166,7 @@ def to_blend(obj, out):
                 pass
     # OMSI는 [matl_alpha]가 있을 때만 알파를 투명으로 쓴다 (obj2x가 그때만 map_d를 넣음).
     # 그 밖의 재질은 텍스처의 알파(반사 마스크 등)를 무시해야 색이 하얗게 바래지 않는다 (2.79 Blender Internal)
-    for m in bpy.data.materials:
+    for m in new_mats:
         if getattr(m, "use_transparency", True):
             continue
         for s in getattr(m, "texture_slots", []):
@@ -60,7 +174,7 @@ def to_blend(obj, out):
                 s.texture.use_alpha = False
     # [matl_alpha] 재질(map_d → 이미지 알파가 BSDF Alpha에 연결됨)은 반투명으로 보이게 (2.8~4.1: 재질의 blend_method,
     # 4.2부터는 기본 'Dithered'가 알파를 그대로 그린다)
-    for m in bpy.data.materials:
+    for m in new_mats:
         if not getattr(m, "use_nodes", False) or not m.node_tree:
             continue
         alpha = False
@@ -82,8 +196,8 @@ def to_blend(obj, out):
         print("packed images:", len(bpy.data.images))
     except Exception as ex:
         print("pack failed:", ex)
-    # 열었을 때 바로 텍스처가 보이게
-    for scr in bpy.data.screens:
+    # 열었을 때 바로 텍스처가 보이게 (기존 파일에 반영할 때는 사용자의 화면 설정을 그대로 둔다)
+    for scr in ([] if base else bpy.data.screens):
         for area in scr.areas:
             if area.type != "VIEW_3D":
                 continue
@@ -153,7 +267,7 @@ def to_x():
 
 if args and args[0] == "--blend":
     try:
-        to_blend(args[1], args[2])
+        to_blend(args[1], args[2], args[3] if len(args) > 3 else None)
     except Exception as ex:
         print("Error:", ex)
     print("DONE")
