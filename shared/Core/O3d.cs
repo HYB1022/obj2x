@@ -352,7 +352,7 @@ public static class ObjExport {
             foreach (CfgMesh cm in meshes) {
                 O3dModel m;
                 try { m = O3dModel.Load(cm.Path); } catch (Exception ex) { errors.Add(cm.File + ": " + ex.Message); continue; }
-                string name = Uniq(Omsi.Stem(cm.File), usedNames);
+                string name = Uniq(PartName(cm.File), usedNames);
                 ow.WriteLine("o " + name);
                 for (int i = 0; i < m.VCount; i++) {
                     int o = i * 8;
@@ -381,6 +381,14 @@ public static class ObjExport {
             }
         }
         return missing;
+    }
+
+    // 부품 이름: cfg에 적힌 경로에서 확장자만 뺀다 (ext_newpre\ext_flight_cover.o3d → ext_newpre/ext_flight_cover). 어느 폴더의 부품인지 보이게
+    public static string PartName(string file) {
+        string p = (file ?? "").Trim().Replace('\\', '/');
+        string ext = Path.GetExtension(p);
+        if (ext.Length > 0 && p.LastIndexOf('/') < p.Length - ext.Length) p = p.Substring(0, p.Length - ext.Length);
+        return p.Length > 0 ? p : "part";
     }
 
     static string Uniq(string n, HashSet<string> used) {

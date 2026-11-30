@@ -226,6 +226,7 @@ Blender und OmsiXConv sind nicht in diesem Repository enthalten. Jedes Programm 
 
 ## Änderungen
 
+- **v2.8.6** — Unter Windows wirkte die Standardschrift (NanumSquare Neo) dünner als in v2.7.x: jetzt eine im Gewicht angepasste Instanz der variablen NAVER-Schrift (Mac unverändert). Bus-Tab, Export als .blend/OBJ: halbtransparente Teile (32-Bit-bmp-Alpha, z. B. Scheinwerferabdeckungen) sind nicht mehr deckend, Teilenamen behalten den Ordnerpfad aus der cfg (`ext_newpre/ext_flight_cover`)
 - **v2.8.5** — Behoben: MiSans im Ordner `fonts` wurde nicht erkannt (seit v2.8.0). Normaler/fetter Text in MiSans nutzt jetzt Regular/Bold
 - **v2.8.4** — Mac: Seiten-Kurzbefehle in der Menüleiste (⌘1–⌘7, ⌘,) funktionierten nicht – behoben. Das Ergebnis des Selbsttests beginnt mit Version und Betriebssystem und zeigt, welche Bedingung fehlschlug. Mehr macOS-Infos im README. Mac: Teilenamen bekamen beim Speichern als OBJ den Ordner (`parts\body`), ebenso bei Lackierungstexturen und KI-Fahrzeugnamen – behoben
 - **v2.8.3** — **Erste macOS-Version** (für openOMSI, Apple Silicon / Intel). Behoben: im Karten-Tab wurden alle Objekte und Splines als fehlend angezeigt, das Kartenbild fehlte und der Blender-Pfad zeigte auf dem Mac einen Windows-Pfad. In der Mac-Menüleiste stehen jetzt der App-Name und Seiten-Kurzbefehle (⌘1–⌘7, ⌘,)

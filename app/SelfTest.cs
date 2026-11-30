@@ -174,6 +174,16 @@ public static class SelfTest {
         List<string> ht = Omsi.O3dTextures(Path.Combine(md, "house.o3d"));
         T("OMSI: o3d에서 텍스처 이름 읽기", ht.Count == 2 && ht[0] == "wall.bmp" && ht[1] == "glass.tga", string.Join(",", ht.ToArray()));
         T("OMSI: 알파 채널 판별 (tga 32비트 / bmp)", Omsi.HasAlpha(Path.Combine(md, "texture", "glass.tga")) && !Omsi.HasAlpha(Path.Combine(md, "wall.bmp")), "");
+        // 32비트 bmp: 알파 칸에 값이 섞여 있으면 알파 있음, 모두 같은 값(쓰지 않는 칸)이면 없음 (반투명 전조등 덮개 등)
+        byte[] Bmp32(byte a0, byte a1) {
+            byte[] d = new byte[54 + 16]; d[0] = 0x42; d[1] = 0x4D; BitConverter.GetBytes(d.Length).CopyTo(d, 2); BitConverter.GetBytes(54).CopyTo(d, 10);
+            BitConverter.GetBytes(40).CopyTo(d, 14); BitConverter.GetBytes(2).CopyTo(d, 18); BitConverter.GetBytes(2).CopyTo(d, 22); d[26] = 1; d[28] = 32;
+            for (int i = 0; i < 4; i++) d[54 + i * 4 + 3] = i == 0 ? a0 : a1;
+            return d;
+        }
+        File.WriteAllBytes(Path.Combine(md, "glass32.bmp"), Bmp32(45, 66)); File.WriteAllBytes(Path.Combine(md, "plain32.bmp"), Bmp32(0, 0));
+        T("OMSI: 알파 채널 판별 (32비트 bmp)", Omsi.HasAlpha(Path.Combine(md, "glass32.bmp")) && !Omsi.HasAlpha(Path.Combine(md, "plain32.bmp")), "");
+        T("obj 내보내기: 부품 이름은 cfg의 폴더 경로 포함", ObjExport.PartName(@"ext_newpre\ext_flight_cover.o3d") == "ext_newpre/ext_flight_cover" && ObjExport.PartName("body.o3d") == "body", ObjExport.PartName(@"ext_newpre\ext_flight_cover.o3d"));
         string so = Path.Combine(root, "omsi", "Sceneryobjects", "test");
         ScoOptions sop = new ScoOptions(); sop.Alpha = 2;
         ScoResult sr = ScoMaker.Make(new List<string> { Path.Combine(md, "house.o3d"), Path.Combine(md, "fence.o3d") }, so, sop);
@@ -413,11 +423,11 @@ public static class SelfTest {
         List<string> exMiss = ObjExport.Write(mc, new List<CfgMesh> { mc.Meshes[0], mc.Meshes[1], mc.Meshes[3] }, objOut, exErr);
         string objTxt = File.ReadAllText(objOut), mtlTxt = File.ReadAllText(Path.ChangeExtension(objOut, ".mtl"));
         // wheel.o3d의 세 번째 정점 (0, 1, 2) → obj에서는 z를 뒤집어 (0, 1, -2), UV v도 뒤집음, 면 방향 반대 (1 3 2)
-        T("obj 내보내기: 부품마다 o, z 뒤집기, 면 방향, 텍스처 경로, 투명은 [matl_alpha]만", objTxt.Contains("o body") && objTxt.Contains("o wheel") && objTxt.Contains("v 0 1 -2")
+        T("obj 내보내기: 부품마다 o, z 뒤집기, 면 방향, 텍스처 경로, 투명은 [matl_alpha]만", objTxt.Contains("o parts/body") && objTxt.Contains("o parts/wheel") && objTxt.Contains("v 0 1 -2")
             && objTxt.Contains("vt 0 0\n") == false && objTxt.Contains("f 5/5/5 7/7/7 6/6/6") && mtlTxt.Contains("map_Kd " + Path.Combine(bw2, "wall_Red.bmp")) && mtlTxt.Contains("map_d " + Path.Combine(bt, "glass.tga"))
             && Count(mtlTxt, "map_d") == 1 && exErr.Count == 1 && exErr[0].StartsWith(@"parts\inside.o3d"),
             // 어느 조건이 틀렸는지 (맥에서 원인을 찾기 쉽게)
-            string.Join(" ", new[] { ("o body", objTxt.Contains("o body")), ("o wheel", objTxt.Contains("o wheel")), ("v 0 1 -2", objTxt.Contains("v 0 1 -2")), ("vt0 0", !objTxt.Contains("vt 0 0\n")),
+            string.Join(" ", new[] { ("o parts/body", objTxt.Contains("o parts/body")), ("o parts/wheel", objTxt.Contains("o parts/wheel")), ("v 0 1 -2", objTxt.Contains("v 0 1 -2")), ("vt0 0", !objTxt.Contains("vt 0 0\n")),
                 ("f 5 7 6", objTxt.Contains("f 5/5/5 7/7/7 6/6/6")), ("map_Kd", mtlTxt.Contains("map_Kd " + Path.Combine(bw2, "wall_Red.bmp"))), ("map_d", mtlTxt.Contains("map_d " + Path.Combine(bt, "glass.tga"))),
                 ("map_d x1", Count(mtlTxt, "map_d") == 1), ("err", exErr.Count == 1 && exErr[0].StartsWith(@"parts\inside.o3d")) }.Where(c => !c.Item2).Select(c => "[" + c.Item1 + "]"))
             + " len=" + objTxt.Length + " err=" + string.Join(",", exErr.ToArray()) + "\n" + mtlTxt.Replace("\r\n", " / "));
@@ -445,7 +455,7 @@ public static class SelfTest {
         T("준비: 없는 도구 목록", Conversion.MissingTools(cs).Count == (Omsi.IsWindows ? 2 : 1), "");
 
         // 5-1. 글꼴: fonts 폴더가 있으면 나눔스퀘어 네오 / Noto Sans KR, 중국어/일본어 글자는 대체 글꼴이 그린다
-        foreach (string[] fn in new string[][] { new string[] { "nanum", "NanumSquare Neo" }, new string[] { "noto", "Noto Sans KR" } }) {
+        foreach (string[] fn in new string[][] { new string[] { "nanum", Omsi.IsWindows ? "NanumSquare Neo Win" : "NanumSquare Neo" }, new string[] { "noto", "Noto Sans KR" } }) {
             if (!Look.BundledFont(fn[0])) { T("글꼴: " + fn[1] + " 파일", false, "exe에 글꼴 없음"); continue; }
             L.Lang = "ko";
             IGlyphTypeface gt, gb;

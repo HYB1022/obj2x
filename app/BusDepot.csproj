@@ -46,7 +46,9 @@
     <EmbeddedResource Include="..\shared\lang\*.json" Exclude="..\shared\lang\_*.json" LogicalName="Obj2x.Lang.%(Filename).json" LinkBase="lang" />
     <AvaloniaResource Include="Assets\**" />
     <!-- 글꼴은 exe 안에 넣는다 (MiSans는 라이선스상 절대 넣지 않는다). 글꼴 라이선스 원문과 Blender 스크립트는 exe 옆에 -->
-    <AvaloniaResource Include="..\shared\fonts\*.ttf" Exclude="..\shared\fonts\MiSans*" Link="Assets\Fonts\%(Filename)%(Extension)" />
+    <!-- NanumSquareNeo-Win-*: Windows 전용(굵기를 올린 판, Look.MakeFont). 맥 빌드에는 넣지 않는다 -->
+    <AvaloniaResource Include="..\shared\fonts\*.ttf" Exclude="..\shared\fonts\MiSans*" Link="Assets\Fonts\%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('osx'))" />
+    <AvaloniaResource Include="..\shared\fonts\*.ttf" Exclude="..\shared\fonts\MiSans*;..\shared\fonts\NanumSquareNeo-Win-*" Link="Assets\Fonts\%(Filename)%(Extension)" Condition="$(RuntimeIdentifier.StartsWith('osx'))" />
     <None Include="..\shared\fonts\OFL.txt" Link="fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\shared\BusDepot.py" Link="BusDepot.py" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

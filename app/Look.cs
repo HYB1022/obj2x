@@ -75,8 +75,10 @@ public static class Look {
 
     // 글꼴: nanum(나눔스퀘어 네오) | noto(Noto Sans KR) | misans | system. exe 옆 fonts 폴더의 것을 먼저 쓰고 (FileFonts),
     // 없으면 설치된 것, 그다음 시스템 한글 글꼴. 한자/가나가 없는 글꼴이라 중국어/일본어일 땐 그 언어 글꼴이 먼저 대신 그린다.
+    // Windows는 'NanumSquare Neo Win'(가변 글꼴에서 Regular 530 / Bold 600으로 만든 것, windows/tools/neo_instance.py):
+    // Avalonia(Skia)는 WPF보다 글씨를 가늘게 그려서 v2.7.x(WPF)와 같은 진하기가 나오게 굵기를 올렸다. 맥은 원래 굵기 그대로
     static readonly string[][] Bundled = {
-        new[] { "nanum", "NanumSquare Neo", "NanumSquareNeo-bRg.ttf" },
+        new[] { "nanum", Omsi.IsWindows ? "NanumSquare Neo Win" : "NanumSquare Neo", "NanumSquareNeo-bRg.ttf" },
         new[] { "noto", "Noto Sans KR", "NotoSansKR-Regular.ttf" } };
     // Avalonia는 "avares://...#이름"과 시스템 글꼴을 한 목록에 섞지 못한다. 함께 넣은 글꼴은 하나만 주고,
     // 없는 글자(한자/가나 등)는 Avalonia가 시스템 글꼴에서 알아서 찾는다. 중국어/일본어는 그 언어 글꼴을 먼저 (예전과 같다)

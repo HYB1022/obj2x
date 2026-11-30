@@ -111,7 +111,7 @@ public static class Pump {
 // MiSans는 라이선스상 넣지 않는다 (사용자가 시스템에 설치한 것만 쓴다)
 public static class FileFonts {
     public const string Prefix = "avares://BusDepot/Assets/Fonts#";
-    static readonly string[] names = { "NanumSquare Neo", "Noto Sans KR" };
+    static readonly string[] names = { "NanumSquare Neo", "NanumSquare Neo Win", "Noto Sans KR" };
     public static bool Has(string family) { return Array.IndexOf(names, family) >= 0; }
 
     // 사용자가 넣은 글꼴 폴더 (MiSans처럼 함께 배포할 수 없는 글꼴): Windows는 exe 옆 fonts, 맥은 앱 번들 안과 ~/Library/Application Support/BusDepot/fonts

@@ -1,5 +1,8 @@
 NanumSquare Neo (NanumSquareNeo-bRg.ttf, NanumSquareNeo-cBd.ttf)
 Copyright (c) 2022 NAVER Corp. All rights reserved. Font Designed by Sandoll Inc.
+NanumSquareNeo-Win-Rg.ttf / NanumSquareNeo-Win-Bd.ttf ("NanumSquare Neo Win", Modified Version):
+static instances of NAVER's NanumSquareNeo-Variable.ttf at wght 530 / 600, made with fontTools for Bus Depot
+(windows/tools/neo_instance.py). Same license (SIL OFL 1.1).
 
 Noto Sans KR (NotoSansKR-Regular.ttf, NotoSansKR-Bold.ttf)
 Copyright (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.

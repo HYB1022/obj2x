@@ -58,6 +58,24 @@ def to_blend(obj, out):
         for s in getattr(m, "texture_slots", []):
             if s and s.texture and hasattr(s.texture, "use_alpha"):
                 s.texture.use_alpha = False
+    # [matl_alpha] 재질(map_d → 이미지 알파가 BSDF Alpha에 연결됨)은 반투명으로 보이게 (2.8~4.1: 재질의 blend_method,
+    # 4.2부터는 기본 'Dithered'가 알파를 그대로 그린다)
+    for m in bpy.data.materials:
+        if not getattr(m, "use_nodes", False) or not m.node_tree:
+            continue
+        alpha = False
+        for nd in m.node_tree.nodes:
+            if nd.type == "BSDF_PRINCIPLED" and "Alpha" in nd.inputs:
+                a = nd.inputs["Alpha"]
+                alpha = alpha or a.is_linked or a.default_value < 0.999
+        if not alpha:
+            continue
+        for k, v in (("blend_method", "BLEND"), ("shadow_method", "HASHED"), ("show_transparent_back", False)):
+            try:
+                setattr(m, k, v)
+            except Exception:
+                pass
+        print("alpha material:", m.name)
     # OMSI는 삼각형만 쓰므로 o3d의 삼각형을 그대로 둔다 (사각형으로 합치지 않음)
     try:
         bpy.ops.file.pack_all()

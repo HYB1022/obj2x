@@ -226,6 +226,7 @@ Blender and OmsiXConv are not included in this repository. Each program is under
 
 ## Changelog
 
+- **v2.8.6** — On Windows the default font (NanumSquare Neo) looked thinner than in v2.7.x: now uses a weight-matched instance of NAVER's variable font (the Mac is unchanged). Bus tab .blend/OBJ export: translucent parts (32-bit bmp alpha, e.g. headlight covers) no longer come out opaque, and part names keep the cfg folder path (`ext_newpre/ext_flight_cover`)
 - **v2.8.5** — Fixed MiSans in the `fonts` folder not being recognized (since v2.8.0). MiSans normal/bold text now uses Regular/Bold
 - **v2.8.4** — Mac: fixed the page shortcuts in the menu bar (⌘1–⌘7, ⌘,) not working. The self-test result starts with the version and OS and shows which condition failed. More macOS information in the README. Mac: fixed part names getting the folder (`parts\body`) when saving as OBJ, and the same in repaint textures and AI vehicle names
 - **v2.8.3** — **First macOS release** (for openOMSI, Apple silicon / Intel). Fixed all objects and splines showing as missing in the Map tab, the map picture not showing, and the Blender path showing a Windows path on the Mac. The Mac menu bar now shows the app name and page shortcuts (⌘1–⌘7, ⌘,)
