@@ -262,9 +262,13 @@ public partial class MainViewModel {
                         // 반영하다 실패하면 원래 파일을 되돌려 놓는다
                         if (bak != null) try { File.Copy(bak, f, true); } catch (Exception) { }
                     } else if (bak != null) {
-                        // "MERGE replaced=.. added=.. kept_edited=.. kept_user=.. stale=.."
-                        System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(log.ToString(), @"MERGE replaced=(\d+) added=(\d+) kept_edited=(\d+) kept_user=(\d+) stale=(\d+)");
-                        if (m.Success) mergeText = L.T("view_merge_done", m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[5].Value, Path.GetFileName(bak));
+                        // "MERGE replaced=.. added=.. kept_edited=.. kept_user=.. stale=.. source=.."
+                        System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(log.ToString(), @"MERGE replaced=(\d+) added=(\d+) kept_edited=(\d+) kept_user=(\d+) stale=(\d+)(?: source=(\d+))?");
+                        if (m.Success) {
+                            mergeText = L.T("view_merge_done", m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[5].Value, Path.GetFileName(bak));
+                            // 사용자가 Blender에서 만든 원본과 겹치는 o3d 부품은 넣지 않았다
+                            if (m.Groups[6].Success && m.Groups[6].Value != "0") mergeText += "\n" + L.T("view_merge_source", m.Groups[6].Value);
+                        }
                     }
                 }
             } catch (Exception ex) { err = ex.Message; }

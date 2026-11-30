@@ -226,6 +226,7 @@ dist\win\BusDepot.exe --selftest
 
 ## 更新日志
 
+- **v2.8.9** — Alpha 全部为同一值的 32 位 bmp（例如尾灯罩）也按半透明处理（.blend/OBJ 保存、3D 视图）。更新已有 .blend 时，与你自己制作的原始物体位置相同的 o3d 部件不再加入（避免重叠），自己制作的物体即使与部件同名也不会被覆盖
 - **v2.8.8** — 巴士页 3D：从车外看时乘客路径和座位（paths.cfg / passengercabin.cfg）的标记被车窗玻璃挡住而看不见的问题已修复。玻璃后的点和座位也能拖动
 - **v2.8.7** — 巴士页：保存到已有的 .blend 时会更新该文件（只把导出的部件换成新的形状和材质，自己添加的物体和保存后自己修改过的部件保持不变，原文件备份为 `名称_before_update.blend`）。修复 3D 视图中半透明部件（32 位 bmp 的 Alpha，例如大灯罩）显示为不透明的问题
 - **v2.8.6** — 修复 Windows 上默认字体（NanumSquare Neo）比 v2.7.x 显得更细的问题（内置按 NAVER 可变字体调整粗细的版本，Mac 不变）。巴士页保存为 .blend/OBJ 时，半透明部件（32 位 bmp 的 Alpha，例如大灯罩）不再变成不透明，部件名称带上 cfg 中的文件夹路径（`ext_newpre/ext_flight_cover`）

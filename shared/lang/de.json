@@ -579,5 +579,6 @@
   "view_merge_title": "Vorhandene .blend-Datei aktualisieren?",
   "view_merge_body": "{0} ist bereits vorhanden.\n\nBeim Aktualisieren werden nur die exportierten Teile durch neue Form und Materialien ersetzt; selbst hinzugefügte Objekte und nach dem Speichern bearbeitete Teile bleiben erhalten, ebenso Position, Eltern und Modifikatoren.\nDie Originaldatei bleibt als {1} erhalten.\n\nFür eine neue Datei abbrechen und unter anderem Namen speichern.",
   "view_merge_ok": "Aktualisieren",
-  "view_merge_done": "Vorhandene Datei aktualisiert: {0} Teile ersetzt · {1} neue Teile · {2} bearbeitete Teile und {3} hinzugefügte Objekte beibehalten · {4} diesmal nicht exportierte alte Teile beibehalten\nOriginaldatei: {5}"
+  "view_merge_done": "Vorhandene Datei aktualisiert: {0} Teile ersetzt · {1} neue Teile · {2} bearbeitete Teile und {3} hinzugefügte Objekte beibehalten · {4} diesmal nicht exportierte alte Teile beibehalten\nOriginaldatei: {5}",
+  "view_merge_source": "{0} o3d-Teile an genau derselben Stelle wie Ihre eigenen Quellobjekte wurden nicht eingefügt (Ihre Originale bleiben, damit nichts doppelt ist)"
 }

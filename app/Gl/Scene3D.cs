@@ -247,7 +247,7 @@ public static class TexLoad {
 
     // TGA: 무압축/RLE, 24/32비트 컬러와 8비트 회색 (결과는 RGBA)
     // 32비트 bmp(압축 없음): Skia는 네 번째 바이트(알파)를 버리므로 직접 읽는다. OMSI는 이 알파로 반투명([matl_alpha])을 그린다 (전조등 덮개 등).
-    // 알파 칸이 모두 같은 값이면 쓰지 않는 칸으로 보고 불투명 (Omsi.HasAlpha와 같은 기준). 그 밖의 bmp는 null → Skia
+    // 알파 칸이 모두 0이거나 모두 255면 쓰지 않는 칸으로 보고 불투명 (Omsi.HasAlpha와 같은 기준). 그 밖의 bmp는 null → Skia
     public static Tex Bmp32(byte[] d) {
         if (d.Length < 54 || d[0] != 'B' || d[1] != 'M') return null;
         int off = BitConverter.ToInt32(d, 10), w = BitConverter.ToInt32(d, 18), h0 = BitConverter.ToInt32(d, 22);
@@ -264,7 +264,7 @@ public static class TexLoad {
                 if (d[src + 3] != a0) mixed = true;
             }
         }
-        if (!mixed) for (int i = 3; i < o.Length; i += 4) o[i] = 255;
+        if (!mixed && (a0 == 0 || a0 == 255)) for (int i = 3; i < o.Length; i += 4) o[i] = 255;   // 모두 0/255 = 쓰지 않는 칸 (균일한 45 등은 반투명)
         return new Tex(w, h, o);
     }
 

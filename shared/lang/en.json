@@ -579,5 +579,6 @@
   "view_merge_title": "Update the existing .blend file?",
   "view_merge_body": "{0} already exists.\n\nUpdating replaces only the exported parts with their new shape and materials, and keeps objects you added and parts you edited after saving. Location, parents and modifiers are kept too.\nThe original file is kept as {1}.\n\nTo make a new file, cancel and save under another name.",
   "view_merge_ok": "Update",
-  "view_merge_done": "Updated the existing file: {0} parts replaced · {1} new parts · {2} parts you edited and {3} objects you added kept · {4} old parts not exported this time kept\nOriginal file: {5}"
+  "view_merge_done": "Updated the existing file: {0} parts replaced · {1} new parts · {2} parts you edited and {3} objects you added kept · {4} old parts not exported this time kept\nOriginal file: {5}",
+  "view_merge_source": "{0} o3d parts sitting exactly where your own source objects are were not added (your originals are kept so they do not overlap)"
 }

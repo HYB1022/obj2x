@@ -232,14 +232,15 @@ public static class Omsi {
             string ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext == ".tga" && n >= 18) return (b[17] & 0x0F) > 0 || b[16] == 32;
             if (ext == ".png" && n >= 26) return b[25] == 4 || b[25] == 6;
-            // 32비트 bmp: 네 번째 바이트가 알파. 흔히 쓰지 않는 칸이라 모두 같은 값(0이나 255)이면 알파가 없는 것으로 본다
+            // 32비트 bmp: 네 번째 바이트가 알파. 흔히 쓰지 않는 칸이라 모두 0이거나 모두 255면 알파가 없는 것으로 본다
+            // (모두 45처럼 그 사이의 같은 값이면 균일한 반투명 — 후미등 덮개 등)
             if (ext == ".bmp" && n >= 34 && b[0] == 'B' && b[1] == 'M' && BitConverter.ToUInt16(b, 28) == 32) {
                 byte[] all = File.ReadAllBytes(path);
                 int off = BitConverter.ToInt32(all, 10);
                 if (off < 54 || off + 3 >= all.Length) return false;
                 byte first = all[off + 3];
                 for (int i = off + 3; i < all.Length; i += 4) if (all[i] != first) return true;
-                return false;
+                return first != 0 && first != 255;
             }
             if (ext == ".dds" && n >= 88) {
                 uint flags = BitConverter.ToUInt32(b, 80);

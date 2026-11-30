@@ -45,29 +45,84 @@ def part_key(name):
     return name.replace("\\", "/").split("/")[-1].lower()
 
 
+def world_box(o):
+    from mathutils import Vector
+    m = o.matrix_world
+    try:
+        ps = [m @ Vector(c) for c in o.bound_box]
+    except TypeError:
+        ps = [m * Vector(c) for c in o.bound_box]      # 2.79
+    return [min(p[i] for p in ps) for i in range(3)] + [max(p[i] for p in ps) for i in range(3)]
+
+
+def old_export(o):
+    # 예전 버전(v2.8.6 이하)이 내보낸 부품: 표시는 없지만 재질 이름이 모두 '오브젝트이름_번호'
+    mats = [s.material.name for s in o.material_slots if s.material]
+    if not mats:
+        return False
+    base = o.name.lower()
+    for m in mats:
+        m = m.lower()
+        if len(m) > 4 and m[-4] == "." and m[-3:].isdigit():
+            m = m[:-4]
+        if not (m.startswith(base + "_") and m[len(base) + 1:].isdigit()):
+            return False
+    return True
+
+
 def merge_into_base(imported, before_objs):
     # imported: 방금 불러온 부품, before_objs: 기존 파일에 있던 오브젝트
+    bpy.context.view_layer.update()
+    TOL = 0.01      # 1 cm
+    info = []       # (오브젝트, 내보낸 부품인가) — 지운 오브젝트는 나중에 건드리면 안 되므로 미리 적어 둔다
     by_part, by_name, by_key = {}, {}, {}
+    user_objs = []
     for o in before_objs:
         if o.type != "MESH":
+            continue
+        ours = bool(o.get("busdepot_part")) or old_export(o)
+        info.append((o, o.name, ours))
+        if not ours:
+            user_objs.append((o, world_box(o)))      # 사용자가 만든 것: 이름으로는 짝짓지 않는다
             continue
         p = o.get("busdepot_part")
         if p:
             by_part.setdefault(p, o)
         by_name.setdefault(o.name, o)
         by_key.setdefault(part_key(o.name), o)
-    used = set()
-    stats = {"replaced": [], "added": [], "kept_edited": []}
+    used, removed = set(), set()      # used: 처리한 기존 오브젝트의 id()
+    stats = {"replaced": [], "added": [], "kept_edited": [], "source": []}
     old_meshes = []
+
+    def drop(obj):
+        me = obj.data
+        removed.add(obj.name)
+        bpy.data.objects.remove(obj, do_unlink=True)
+        if me is not None and me.users == 0:
+            old_meshes.append(me)
+
     for imp in imported:
         part = imp.get("busdepot_part") or imp.name
         ex = by_part.get(part) or by_name.get(part) or by_key.get(part_key(part))
-        if ex is not None and (ex in used or (ex.get("busdepot_part") and ex.get("busdepot_part") != part)):
+        if ex is not None and (id(ex) in used or (ex.get("busdepot_part") and ex.get("busdepot_part") != part)):
             ex = None
+        # 사용자가 Blender에서 만든 원본으로 이 o3d를 만들었으면(원본들을 합친 범위가 부품 범위와 1 cm 안으로 같다)
+        # 원본을 남기고 o3d 부품은 넣지 않는다 (예전에 반영할 때 들어온 같은 부품도 뺀다: 겹쳐 보이지 않게)
+        pb = world_box(imp)
+        src = [b for (u, b) in user_objs if all(b[i] >= pb[i] - TOL for i in range(3)) and all(b[i + 3] <= pb[i + 3] + TOL for i in range(3))]
+        if src:
+            ub = [min(b[i] for b in src) for i in range(3)] + [max(b[i + 3] for b in src) for i in range(3)]
+            if all(abs(ub[i] - pb[i]) <= TOL for i in range(6)):
+                stats["source"].append(part)
+                drop(imp)
+                if ex is not None and not (ex.get("busdepot_geo") and ex.get("busdepot_geo") != geo_sig(ex.data)):
+                    used.add(id(ex))
+                    drop(ex)
+                continue
         if ex is None:
             stats["added"].append(imp.name)
             continue
-        used.add(ex)
+        used.add(id(ex))
         new_name, sig = part, imp.get("busdepot_geo")
         # 저장한 뒤 사용자가 모양을 고친 부품은 덮어쓰지 않는다
         if ex.get("busdepot_geo") and ex.get("busdepot_geo") != geo_sig(ex.data):
@@ -94,7 +149,7 @@ def merge_into_base(imported, before_objs):
         stats["replaced"].append(new_name)
     # 바꾼 메시와 그 재질/이미지 중 더 이상 쓰이지 않는 것만 지운다 (사용자의 다른 데이터는 건드리지 않음)
     old_mats = set()
-    for me in old_meshes:
+    for me in list(dict.fromkeys(old_meshes)):
         for m in me.materials:
             if m:
                 old_mats.add(m)
@@ -111,10 +166,12 @@ def merge_into_base(imported, before_objs):
     for im in old_imgs:
         if im.users == 0 and not im.use_fake_user:
             bpy.data.images.remove(im)
-    # 이번에 내보내지 않은 예전 부품(표시)과 사용자가 더한 오브젝트는 그대로
-    stale = [o.name for o in before_objs if o not in used and o.get("busdepot_part")]
-    user = [o.name for o in before_objs if o not in used and not o.get("busdepot_part") and o.type == "MESH"]
-    print("MERGE replaced=%d added=%d kept_edited=%d kept_user=%d stale=%d" % (len(stats["replaced"]), len(stats["added"]), len(stats["kept_edited"]), len(user), len(stale)))
+    # 이번에 내보내지 않은 예전 부품과 사용자가 더한 오브젝트는 그대로
+    stale = [n for (o, n, ours) in info if ours and n not in removed and id(o) not in used]
+    user = [n for (o, n, ours) in info if not ours]
+    print("MERGE replaced=%d added=%d kept_edited=%d kept_user=%d stale=%d source=%d" % (len(stats["replaced"]), len(stats["added"]), len(stats["kept_edited"]), len(user), len(stale), len(stats["source"])))
+    for n in stats["source"][:20]:
+        print("SOURCE", n)
     for k in ("kept_edited",):
         for n in stats[k][:20]:
             print("KEPT_EDITED", n)
@@ -129,7 +186,7 @@ def to_blend(obj, out, base=None):
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o, do_unlink=True)
     before_objs = list(bpy.data.objects)
-    before_mats = set(bpy.data.materials)
+    before_mats = set(m.as_pointer() for m in bpy.data.materials)   # 지운 재질을 다시 건드리지 않게 포인터로 기억
     # 3.2부터 새 obj 불러오기(wm.obj_import), 4.0부터는 그것만 있다
     if bpy.app.version >= (3, 2, 0):
         bpy.ops.wm.obj_import(filepath=obj)
@@ -143,9 +200,10 @@ def to_blend(obj, out, base=None):
             o["busdepot_part"] = o.name.rsplit(".", 1)[0] if o.name[-4:-3] == "." and o.name[-3:].isdigit() else o.name
             o["busdepot_geo"] = geo_sig(o.data)
     # 아래 재질 설정은 이번에 불러온 재질에만 (기존 파일의 사용자 재질은 그대로)
-    new_mats = [m for m in bpy.data.materials if m not in before_mats]
+    new_mats = [m for m in bpy.data.materials if m.as_pointer() not in before_mats]
     if base:
         merge_into_base(imported, before_objs)
+        new_mats = [m for m in bpy.data.materials if m.as_pointer() not in before_mats]   # 반영하며 지운 재질은 빠진다
         # 불러올 때 예전 재질/메시와 이름이 겹쳐 붙은 .001을 뗀다 (예전 것은 위에서 지웠다)
         for coll in (new_mats, [o.data for o in bpy.data.objects if o.get("busdepot_part") and o.type == "MESH"]):
             for d in coll:

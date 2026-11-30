@@ -182,7 +182,9 @@ public static class SelfTest {
             return d;
         }
         File.WriteAllBytes(Path.Combine(md, "glass32.bmp"), Bmp32(45, 66)); File.WriteAllBytes(Path.Combine(md, "plain32.bmp"), Bmp32(0, 0));
-        T("OMSI: 알파 채널 판별 (32비트 bmp)", Omsi.HasAlpha(Path.Combine(md, "glass32.bmp")) && !Omsi.HasAlpha(Path.Combine(md, "plain32.bmp")), "");
+        File.WriteAllBytes(Path.Combine(md, "even32.bmp"), Bmp32(45, 45)); File.WriteAllBytes(Path.Combine(md, "full32.bmp"), Bmp32(255, 255));
+        T("OMSI: 알파 채널 판별 (32비트 bmp, 균일한 반투명 포함)", Omsi.HasAlpha(Path.Combine(md, "glass32.bmp")) && Omsi.HasAlpha(Path.Combine(md, "even32.bmp"))
+            && !Omsi.HasAlpha(Path.Combine(md, "plain32.bmp")) && !Omsi.HasAlpha(Path.Combine(md, "full32.bmp")), "");
         // 3D 보기: 32비트 bmp는 직접 읽어 알파를 살린다 (Skia는 버림), 알파 칸을 쓰지 않는 bmp는 불투명
         Tex tg = TexLoad.Bmp32(Bmp32(45, 66)), tp = TexLoad.Bmp32(Bmp32(0, 0));
         T("3D 텍스처: 32비트 bmp 알파 (반투명 덮개)", tg != null && tp != null && tg.Rgba[3 + 8] == 45 && tg.Rgba[3] == 66 && tp.Rgba[3] == 255 && tp.Rgba[15] == 255,
