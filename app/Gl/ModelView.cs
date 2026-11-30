@@ -34,6 +34,7 @@ public class ModelView : Border {
     public bool HideParts { get => GetValue(HidePartsProperty); set => SetValue(HidePartsProperty, value); }
 
     internal readonly List<Model3D> drawList = new();     // 불투명 → 투명 순서
+    internal int opaqueCount;                              // drawList에서 불투명 부품 수 (그 뒤는 투명 재질)
     internal const double Fov = 40;
     internal double yaw = 35, pitch = 18, dist = 10, fitDist = 10;
     internal Point3D target;
@@ -66,7 +67,7 @@ public class ModelView : Border {
     public void Redraw() { surface.RequestNextFrameRendering(); }
 
     void Rebuild(bool refit) {
-        drawList.Clear(); shownParts = 0;
+        drawList.Clear(); shownParts = 0; opaqueCount = 0;
         Rect3D box = Rect3D.Empty;
         List<PartItem> on = new();
         int total = 0;
@@ -76,7 +77,7 @@ public class ModelView : Border {
                 drawList.Add(p.Visual != null ? p.Visual : p.Model);
                 on.Add(p); total += p.Tris;
             }
-            shownParts = on.Count;
+            shownParts = on.Count; opaqueCount = drawList.Count;
             // 투명 재질은 불투명한 것을 모두 그린 뒤에
             foreach (PartItem p in on) if (p.ModelAlpha != null) drawList.Add(p.VisualAlpha != null ? p.VisualAlpha : p.ModelAlpha);
         }
@@ -184,7 +185,8 @@ public class ModelView : Border {
     object HitHandle(Point pt, out Point3D at) {
         Vector3D ray = Ray(pt);
         double best = double.MaxValue; object h = null;
-        foreach (Model3D m in drawList) Hit.Walk(m, Matrix3D.Identity, camPos, ray, ref best, ref h, false);
+        // 불투명 부품만 가린다 (창유리 같은 투명 재질 너머의 사람 길 점·좌석도 잡을 수 있게)
+        for (int i = 0; i < drawList.Count && i < opaqueCount; i++) Hit.Walk(drawList[i], Matrix3D.Identity, camPos, ray, ref best, ref h, false);
         double partBest = best; h = null;
         if (Overlay != null) Hit.Walk(Overlay, Matrix3D.Identity, camPos, ray, ref best, ref h, false);
         at = camPos + ray * best;
@@ -411,8 +413,15 @@ sealed unsafe class GlSurface : OpenGlControlBase {
         gl.Uniform3f(uFill, (float)fill.X, (float)fill.Y, (float)fill.Z);
 
         used.Clear();
-        foreach (Model3D m in view.drawList) Draw(m, Matrix3D.Identity, vp);
+        // 불투명 부품 → 덧그림(사람 길, 좌석, 피벗) → 투명 재질. 투명 재질(창유리 등)은 깊이를 기록하지 않아서
+        // 그 너머의 덧그림과 다른 투명 부품을 가리지 않는다 (예전에는 유리 뒤의 사람 길·좌석이 창밖에서 안 보였다)
+        List<Model3D> dl = view.drawList;
+        int nOpaque = Math.Min(view.opaqueCount, dl.Count);
+        for (int i = 0; i < nOpaque; i++) Draw(dl[i], Matrix3D.Identity, vp);
         if (view.Overlay != null) Draw(view.Overlay, Matrix3D.Identity, vp);
+        gl.DepthMask(0);
+        for (int i = nOpaque; i < dl.Count; i++) Draw(dl[i], Matrix3D.Identity, vp);
+        gl.DepthMask(1);
         gl.Disable(GlApi.BLEND); gl.Disable(GlApi.CULL_FACE);
         if (gl.HasVao) gl.BindVertexArray(0);
 

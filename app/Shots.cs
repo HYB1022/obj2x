@@ -366,9 +366,9 @@ public static class Shots {
             Pump.Run(300); ScrollTo(f, mv, 12);
             double[] yaws = { -150, -35, 35, 150 };
             if (mv != null) for (int k = 0; k < yaws.Length; k++) { mv.Orbit(yaws[k], 4, 0.55); Pump.Run(150); Save(f, Path.Combine(dir, Path.GetFileNameWithoutExtension(png) + "_a" + (k + 1) + ".png")); }
-        } else if (preset == "paths") {
-            // 모델 숨기기 + 첫 좌석을 골라 축 손잡이까지
-            f.VM.BusHideModel = true;
+        } else if (preset == "paths" || preset == "pathsext") {
+            // paths: 모델 숨기기 + 첫 좌석을 골라 축 손잡이까지. pathsext: 모델은 보인 채로 (창유리 너머로 사람 길·좌석이 보이는지)
+            f.VM.BusHideModel = preset == "paths";
             f.VM.GizmoMove(new GizmoDrag { Handle = "s:0", Start = true });
         } else if (preset != "ext") f.VM.ViewPreset = preset;
         Pump.Run(300);

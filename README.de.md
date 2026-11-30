@@ -226,6 +226,7 @@ Blender und OmsiXConv sind nicht in diesem Repository enthalten. Jedes Programm 
 
 ## Änderungen
 
+- **v2.8.8** — Bus-Tab 3D: Fahrgastwege und Sitze (paths.cfg / passengercabin.cfg) waren von außen hinter den Scheiben unsichtbar – behoben. Punkte und Sitze hinter Glas lassen sich auch ziehen
 - **v2.8.7** — Bus-Tab: Speichern in eine vorhandene .blend aktualisiert diese Datei (nur exportierte Teile erhalten neue Form und Materialien; selbst hinzugefügte Objekte und nach dem Speichern bearbeitete Teile bleiben; das Original wird als `Name_before_update.blend` gesichert). Behoben: halbtransparente Teile (32-Bit-bmp-Alpha, z. B. Scheinwerferabdeckungen) wirkten in der 3D-Ansicht deckend
 - **v2.8.6** — Unter Windows wirkte die Standardschrift (NanumSquare Neo) dünner als in v2.7.x: jetzt eine im Gewicht angepasste Instanz der variablen NAVER-Schrift (Mac unverändert). Bus-Tab, Export als .blend/OBJ: halbtransparente Teile (32-Bit-bmp-Alpha, z. B. Scheinwerferabdeckungen) sind nicht mehr deckend, Teilenamen behalten den Ordnerpfad aus der cfg (`ext_newpre/ext_flight_cover`)
 - **v2.8.5** — Behoben: MiSans im Ordner `fonts` wurde nicht erkannt (seit v2.8.0). Normaler/fetter Text in MiSans nutzt jetzt Regular/Bold

@@ -226,6 +226,7 @@ Blender and OmsiXConv are not included in this repository. Each program is under
 
 ## Changelog
 
+- **v2.8.8** — Bus tab 3D: passenger paths and seats (paths.cfg / passengercabin.cfg) were hidden behind window glass when viewed from outside. Points and seats behind glass can be dragged too
 - **v2.8.7** — Bus tab: saving to an existing .blend now updates that file (only the exported parts get their new shape and materials; objects you added and parts you edited after saving are kept; the original is backed up as `name_before_update.blend`). Fixed translucent parts (32-bit bmp alpha, e.g. headlight covers) looking opaque in the 3D view
 - **v2.8.6** — On Windows the default font (NanumSquare Neo) looked thinner than in v2.7.x: now uses a weight-matched instance of NAVER's variable font (the Mac is unchanged). Bus tab .blend/OBJ export: translucent parts (32-bit bmp alpha, e.g. headlight covers) no longer come out opaque, and part names keep the cfg folder path (`ext_newpre/ext_flight_cover`)
 - **v2.8.5** — Fixed MiSans in the `fonts` folder not being recognized (since v2.8.0). MiSans normal/bold text now uses Regular/Bold
