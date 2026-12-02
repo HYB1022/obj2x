@@ -366,6 +366,19 @@ public static class Shots {
             Pump.Run(300); ScrollTo(f, mv, 12);
             double[] yaws = { -150, -35, 35, 150 };
             if (mv != null) for (int k = 0; k < yaws.Length; k++) { mv.Orbit(yaws[k], 4, 0.55); Pump.Run(150); Save(f, Path.Combine(dir, Path.GetFileNameWithoutExtension(png) + "_a" + (k + 1) + ".png")); }
+        } else if (preset == "paint2") {
+            // 도색 바꾸기: 처음 연 뒤 두 번째 도색으로 (도색을 바꾸면 화면이 비던 문제 확인용)
+            // 화면의 도색 드롭다운에서 고른 것처럼 (VM이 아니라 ComboBox를 바꾼다)
+            string before = f.VM.ViewPaint + " / " + (f.VM.Paints?.Count ?? 0);
+            ComboBox pc = f.GetVisualDescendants().OfType<ComboBox>().FirstOrDefault(c => c.ItemsSource == f.VM.Paints);
+            if (pc != null && pc.ItemCount > 2) pc.SelectedIndex = 2;
+            Pump.Run(200);      // 다시 읽기는 드롭다운 선택이 끝난 뒤에 시작한다
+            for (int i = 0; i < 6000 && f.VM.ViewBusy; i++) Pump.Run(5);
+            for (int i = 0; i < 6000 && ModelScene.Pending > 0; i++) Pump.Run(5);
+            Pump.Run(200);
+            File.WriteAllText(Path.ChangeExtension(png, ".paint.txt"), "before " + before + "\r\nafter " + f.VM.ViewPaint + " / " + (f.VM.Paints?.Count ?? 0)
+                + "\r\ncombo " + (pc == null ? "none" : pc.SelectedIndex + " " + (pc.SelectedItem as TrItem)?.Name)
+                + "\r\nparts " + f.VM.Parts.Count + " on " + f.VM.Parts.Count(p => p.Checked) + "\r\nstatus " + f.VM.ViewStatus, new UTF8Encoding(true));
         } else if (preset == "paths" || preset == "pathsext") {
             // paths: 모델 숨기기 + 첫 좌석을 골라 축 손잡이까지. pathsext: 모델은 보인 채로 (창유리 너머로 사람 길·좌석이 보이는지)
             f.VM.BusHideModel = preset == "paths";

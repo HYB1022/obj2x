@@ -87,7 +87,13 @@ public partial class MainViewModel {
     bool paintsFilling;   // 목록을 다시 채우는 동안 드롭다운이 SelectedValue를 비우며 되돌려 쓰는 값은 무시 (안 그러면 두 번 불러 목록이 두 번 채워진다)
     public string ViewPaint {
         get { return viewPaint; }
-        set { if (paintsFilling || (value ?? "") == viewPaint || viewBusy) return; viewPaint = value ?? ""; Raise("ViewPaint"); if (viewPath.Length > 0) LoadModel(viewPath, viewPaint); }
+        set {
+            if (paintsFilling || (value ?? "") == viewPaint || viewBusy) return;
+            viewPaint = value ?? ""; Raise("ViewPaint");
+            // 드롭다운이 선택을 마친 다음에 다시 읽는다 (선택 처리 도중에 목록을 건드리지 않게)
+            string path = viewPath, paint = viewPaint;
+            if (path.Length > 0) ui.Post(delegate { if (path == viewPath && paint == viewPaint) LoadModel(path, paint); });
+        }
     }
     public bool PaintsVisible { get { return Paints != null && Paints.Count > 1; } }
     bool viewBoth;
@@ -107,9 +113,14 @@ public partial class MainViewModel {
         cfg.Paint = paints.Find(delegate(Repaint p) { return p.Id == paint; });
         if (Paints == null) Paints = new System.Collections.ObjectModel.ObservableCollection<TrItem>();
         paintsFilling = true;
-        Paints.Clear();
-        Paints.Add(new TrItem("", delegate { return L.T("view_paint_none"); }));
-        foreach (Repaint p in paints) { string label = p.Label; Paints.Add(new TrItem(p.Id, delegate { return label; })); }
+        // 같은 도색 목록이면 다시 채우지 않는다: 드롭다운에서 고르는 도중에 목록을 비우면 다시 채우다 끊겨 목록이 비었다
+        bool same = Paints.Count == paints.Count + 1 && Paints.Count > 0 && Paints[0].Code == "";
+        for (int i = 0; same && i < paints.Count; i++) if (Paints[i + 1].Code != paints[i].Id) same = false;
+        if (!same) {
+            Paints.Clear();
+            Paints.Add(new TrItem("", delegate { return L.T("view_paint_none"); }));
+            foreach (Repaint p in paints) { string label = p.Label; Paints.Add(new TrItem(p.Id, delegate { return label; })); }
+        }
         viewPaint = cfg.Paint != null ? cfg.Paint.Id : "";
         Raise("Paints", "ViewPaint", "PaintsVisible");
         paintsFilling = false;

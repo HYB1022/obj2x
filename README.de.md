@@ -226,6 +226,7 @@ Blender und OmsiXConv sind nicht in diesem Repository enthalten. Jedes Programm 
 
 ## Änderungen
 
+- **v2.9.0** — Bus-Tab: Die Auswahl einer Lackierung im Dropdown leerte die Lackierungsliste – behoben
 - **v2.8.9** — 32-Bit-bmp-Texturen mit einheitlichem Alphawert (z. B. Rückleuchtenabdeckungen) sind ebenfalls halbtransparent (.blend/OBJ-Export, 3D-Ansicht). Beim Aktualisieren einer vorhandenen .blend werden o3d-Teile an genau der Stelle eigener Quellobjekte nicht eingefügt (keine Überlappung), eigene Objekte werden auch bei gleichem Namen nie überschrieben
 - **v2.8.8** — Bus-Tab 3D: Fahrgastwege und Sitze (paths.cfg / passengercabin.cfg) waren von außen hinter den Scheiben unsichtbar – behoben. Punkte und Sitze hinter Glas lassen sich auch ziehen
 - **v2.8.7** — Bus-Tab: Speichern in eine vorhandene .blend aktualisiert diese Datei (nur exportierte Teile erhalten neue Form und Materialien; selbst hinzugefügte Objekte und nach dem Speichern bearbeitete Teile bleiben; das Original wird als `Name_before_update.blend` gesichert). Behoben: halbtransparente Teile (32-Bit-bmp-Alpha, z. B. Scheinwerferabdeckungen) wirkten in der 3D-Ansicht deckend
